@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// NextAuth models
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// Submission model — mirrors MongoDB avalanche_grants.submissions
+model Submission {
+  id                    String   @id @default(cuid())
+  mongoId               String?  @unique
+  projectId             String?
+
+  // Applicant info
+  name                  String
+  email                 String
+  telegramUsername      String?
+  country               String?
+  state                 String?
+
+  // Team
+  teamSize              Int      @default(1)
+  teamMembers           Json?
+
+  // Project info
+  projectName           String
+  slug                  String   @unique
+  projectDescription    String   @db.Text
+  coreProblemsSolved    String?  @db.Text
+  imageUrl              String?
+  categories            String[] @default([])
+  projectLink           String?
+  websiteLink           String?
+  otherLinks            Json?
+  shippedProjects       Json?
+
+  // Status
+  status                String   @default("submitted")
+  isAccepted            Boolean  @default(false)
+  isVerified            Boolean  @default(false)
+
+  // Raw data fallback
+  rawData               Json?
+
+  // Original MongoDB timestamps
+  originalCreatedAt     DateTime?
+  originalUpdatedAt     DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
